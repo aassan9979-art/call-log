@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>고객 콜 관리</title>
+<style>
+  :root{
+    --bg:#eef2f7; --card:#fff; --line:#e3e8ef; --ink:#1f2937; --sub:#6b7280;
+    --brand:#2563eb; --brand-d:#1d4ed8; --brand-l:#dbeafe;
+    --ok:#059669; --danger:#dc2626; --sun:#e11d48; --sat:#2563eb;
+    --amber:#d97706; --amber-l:#fef3c7;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;background:var(--bg);color:var(--ink);}
+  header{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff;padding:18px 20px;}
+  header h1{margin:0;font-size:21px;}
+  header p{margin:5px 0 0;font-size:13px;opacity:.9;}
+  .wrap{max-width:100%;margin:0 auto;padding:16px 24px;}
+
+  /* KPI 카드 */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+       box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .kpi .lab{font-size:12px;color:var(--sub);margin-bottom:6px;}
+  .kpi .val{font-size:26px;font-weight:800;line-height:1;}
+  .kpi .val small{font-size:14px;font-weight:600;color:var(--sub);margin-left:2px;}
+  .kpi.blue .val{color:var(--brand);}
+  .kpi.amber .val{color:var(--amber);}
+  .kpi.green .val{color:var(--ok);}
+
+  .tabs{display:flex;gap:8px;margin-bottom:16px;}
+  .tab{flex:1;padding:13px;text-align:center;background:var(--card);border:1px solid var(--line);
+       border-radius:12px;cursor:pointer;font-size:15px;font-weight:700;color:var(--sub);}
+  .tab.active{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 2px 8px rgba(37,99,235,.3);}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;
+        box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .card h2{margin:0 0 12px;font-size:16px;}
+
+  .form-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
+  .field{display:flex;flex-direction:column;gap:4px;}
+  .field label{font-size:12px;color:var(--sub);}
+  input[type=date],input[type=text],input[type=number]{
+    padding:11px;border:1px solid var(--line);border-radius:9px;font-size:15px;background:#fff;color:var(--ink);}
+  input[type=text].memo{min-width:280px;}
+  button{padding:11px 18px;border:none;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;}
+  .btn-add{background:var(--brand);color:#fff;}
+  .btn-add:hover{background:var(--brand-d);}
+  .btn-ghost{background:var(--brand-l);color:var(--brand-d);font-size:13px;padding:9px 12px;}
+  .btn-del{background:transparent;color:#c0c6cf;font-size:15px;padding:2px 8px;line-height:1;}
+  .btn-del:hover{color:var(--danger);}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .toolbar .left{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .search{min-width:210px;}
+  select{padding:10px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff;}
+
+  /* 주 단위 목록 (한 줄 = 한 주) */
+  .week-list{display:flex;flex-direction:column;gap:14px;}
+  .week-row{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:start;}
+  .day-card.empty-day{opacity:.55;background:#fafbfc;}
+  .day-card.empty-day .dhead{background:#f3f5f8;}
+  .day-card.empty-day .dhead .dt{font-weight:700;color:var(--sub);}
+  .day-slot-blank{border:1px dashed #e8ecf2;border-radius:14px;background:transparent;}
+  @media(max-width:900px){
+    .week-row{overflow-x:auto;grid-template-columns:repeat(7,minmax(150px,1fr));}
+  }
+  /* 날짜별 카드 그리드 */
+  .day-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+  .day-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;
+            box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .day-card .dhead{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;
+            background:var(--brand-l);border-bottom:1px solid var(--line);}
+  .day-card.sun .dhead{background:#ffe4e6;} .day-card.sat .dhead{background:#dbeafe;}
+  .dhead .dt{font-weight:800;font-size:15px;}
+  .dhead .wd{font-size:12px;color:var(--sub);margin-left:4px;font-weight:600;}
+  .day-card.sun .wd{color:var(--sun);} .day-card.sat .wd{color:var(--sat);}
+  .dhead .cnt{background:var(--brand);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:800;white-space:nowrap;}
+  .calls{padding:6px 8px 8px;}
+  .call{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:9px;}
+  .call:hover{background:#f6f8fb;}
+  .call:not(:last-child){border-bottom:1px dashed #eef0f4;}
+  .call .info{flex:1;min-width:0;}
+  .call .ph{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;}
+  .call .mm{font-size:13px;color:#374151;margin-top:2px;word-break:break-word;}
+  .call .mm.none{color:#b6bcc6;}
+  .call .ph[contenteditable],.call .mm[contenteditable]{cursor:text;padding:1px 3px;border-radius:5px;}
+  .call .ph[contenteditable]:hover,.call .mm[contenteditable]:hover{background:#eef2f9;}
+  .call .ph[contenteditable]:focus,.call .mm[contenteditable]:focus{
+    outline:none;background:#fff;box-shadow:0 0 0 2px var(--brand-l);}
+  .call .ph[contenteditable]:empty:before{content:"번호 입력";color:#b6bcc6;font-weight:400;}
+  .call .mm[contenteditable]:empty:before{content:"내용 입력";color:#b6bcc6;}
+
+  .empty{color:var(--sub);text-align:center;padding:40px 10px;}
+
+  /* 요약 표 + 막대 */
+  .sumtable{width:100%;border-collapse:collapse;}
+  .sumtable th,.sumtable td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle;}
+  .sumtable th{color:var(--sub);font-size:12px;font-weight:700;background:#f8fafc;text-align:left;position:sticky;top:0;}
+  .sumtable td.date{white-space:nowrap;font-weight:600;}
+  .sumtable td.date .wd{font-size:11px;margin-left:3px;color:var(--sub);}
+  .barcell{width:46%;}
+  .bar-wrap{display:flex;align-items:center;gap:8px;}
+  .bar{height:20px;border-radius:6px;background:var(--brand);min-width:3px;transition:width .3s;}
+  .bar.zero{background:#e5e7eb;}
+  .bar-num{font-weight:800;font-size:14px;min-width:20px;}
+  .num{text-align:right;font-variant-numeric:tabular-nums;}
+  .cost-input{width:120px;text-align:right;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:14px;}
+  tr.total td{font-weight:800;background:#eff6ff;border-top:2px solid var(--brand);font-size:15px;}
+  .muted{color:var(--sub);font-size:13px;}
+
+  /* 월평균 세로 막대 차트 */
+  .mchart{display:flex;align-items:flex-end;gap:14px;height:220px;padding:8px 4px 0;overflow-x:auto;}
+  .mcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+        flex:1 0 46px;min-width:46px;height:100%;}
+  .mcol .mval{font-size:14px;font-weight:800;color:var(--brand);margin-bottom:4px;}
+  .mcol .mbar{width:60%;max-width:44px;border-radius:8px 8px 0 0;
+        background:linear-gradient(180deg,#3b82f6,#1d4ed8);min-height:4px;transition:height .4s;}
+  .mcol.cur .mbar{background:linear-gradient(180deg,#f59e0b,#d97706);}
+  .mcol .mlab{font-size:12px;font-weight:700;margin-top:6px;color:var(--ink);}
+  .mcol .msub{font-size:11px;color:var(--sub);margin-top:1px;}
+  .mcol.cur .mval{color:var(--amber);}
+  .mcol.wsun .mbar{background:linear-gradient(180deg,#fb7185,#e11d48);}
+  .mcol.wsat .mbar{background:linear-gradient(180deg,#60a5fa,#2563eb);}
+  .mcol.wsun .mval{color:var(--sun);} .mcol.wsat .mval{color:var(--sat);}
+  .mcol.wsun .mlab{color:var(--sun);} .mcol.wsat .mlab{color:var(--sat);}
+  .hide{display:none;}
+  .weekend-sun{color:var(--sun);} .weekend-sat{color:var(--sat);}
+  @media(max-width:720px){
+    .kpis{grid-template-columns:repeat(2,1fr);}
+    input[type=text].memo{min-width:160px;}
+    .barcell{width:34%;}
+  }
+</style>
+</head>
+<body>
+<!-- ===== 로그인 잠금 화면 ===== -->
+<div id="lockScreen" style="position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#1e40af,#0f172a);display:flex;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:18px;padding:34px 30px;width:320px;max-width:90vw;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;font-family:'Malgun Gothic','맑은 고딕',system-ui,sans-serif;">
+    <div style="font-size:34px;margin-bottom:6px;">📞🔒</div>
+    <h2 style="margin:0 0 4px;font-size:19px;color:#1f2937;">고객 콜 관리</h2>
+    <p style="margin:0 0 18px;font-size:13px;color:#6b7280;">비밀번호를 입력하세요</p>
+    <input id="lockPw" type="password" inputmode="numeric" autocomplete="off"
+           placeholder="비밀번호"
+           style="width:100%;padding:13px;border:1px solid #d1d5db;border-radius:10px;font-size:17px;text-align:center;letter-spacing:2px;box-sizing:border-box;"
+           onkeydown="if(event.key==='Enter')lockTry()">
+    <div id="lockMsg" style="height:16px;margin:8px 0 0;font-size:12px;color:#dc2626;"></div>
+    <button onclick="lockTry()"
+            style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">
+      들어가기
+    </button>
+  </div>
+</div>
+<script>
+  /* 간단 로그인(화면 잠금) — 우연한 접근 차단용 */
+  var LOCK_PW = "8877";
+  var LOCK_KEY = "callmgr_auth_ok";
+  function lockUnlock(){
+    var el=document.getElementById("lockScreen");
+    if(el) el.style.display="none";
+  }
+  function lockTry(){
+    var v=document.getElementById("lockPw").value;
+    if(v===LOCK_PW){
+      try{ sessionStorage.setItem(LOCK_KEY,"1"); }catch(e){}
+      lockUnlock();
+    }else{
+      document.getElementById("lockMsg").textContent="비밀번호가 틀렸습니다.";
+      var i=document.getElementById("lockPw"); i.value=""; i.focus();
+    }
+  }
+  // 같은 브라우저 세션에서는 한 번만 입력
+  try{ if(sessionStorage.getItem(LOCK_KEY)==="1") lockUnlock(); }catch(e){}
+  // 페이지 로드 시 입력창에 포커스
+  window.addEventListener("load",function(){
+    var el=document.getElementById("lockScreen");
+    if(el && el.style.display!=="none"){ var i=document.getElementById("lockPw"); if(i) i.focus(); }
+  });
+</script>
+
+<header>
+  <h1>📞 고객 콜 관리</h1>
+  <p>전화가 오면 바로 입력 · 일자별 자동 정리 · 이 컴퓨터 + ☁구글시트에 저장</p>
+</header>
+
+<div class="wrap">
+  <!-- KPI 요약 -->
+  <div class="kpis" id="kpis"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="input" onclick="switchTab('input')">📋 콜 입력</div>
+    <div class="tab" data-tab="summary" onclick="switchTab('summary')">📊 일자별 요약</div>
+  </div>
+
+  <!-- ===== 입력 탭 ===== -->
+  <section id="tab-input">
+    <div class="card">
+      <h2>✏️ 새 콜 입력</h2>
+      <div class="form-row">
+        <div class="field">
+          <label>날짜</label>
+          <input type="date" id="in-date">
+        </div>
+        <div class="field">
+          <label>전화번호</label>
+          <input type="text" id="in-phone" placeholder="010-1234-5678" onkeydown="if(event.key==='Enter')document.getElementById('in-memo').focus()">
+        </div>
+        <div class="field" style="flex:1;">
+          <label>상담내용</label>
+          <input type="text" class="memo" id="in-memo" placeholder="예: 660만원 자차특장 견적문의" onkeydown="if(event.key==='Enter')addCall()">
+        </div>
+        <button class="btn-add" onclick="addCall()">＋ 추가</button>
+      </div>
+      <p class="muted" style="margin:10px 0 0;">전화번호 입력 후 <b>Enter</b> → 상담내용, 다시 <b>Enter</b>로 바로 저장됩니다.</p>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="left">
+          <b>🗂️ 기록</b>
+          <select id="filter-month" onchange="renderList()"></select>
+          <input type="text" class="search" id="search" placeholder="🔍 전화번호·내용 검색" oninput="renderList()">
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="btn-ghost" onclick="pullFromSheet()">☁ 시트 불러오기</button>
+            <button class="btn-ghost" onclick="pushToSheet()">☁ 시트 저장</button>
+            <button class="btn-ghost" onclick="exportData()">⬇ 파일백업</button>
+            <button class="btn-ghost" onclick="document.getElementById('importFile').click()">⬆ 파일불러오기</button>
+            <input type="file" id="importFile" accept="application/json" class="hide" onchange="importData(event)">
+          </div>
+          <div id="syncStatus" class="muted" style="font-size:12px;"></div>
+        </div>
+      </div>
+      <div id="list" class="week-list"></div>
+    </div>
+  </section>
+
+  <!-- ===== 요약 탭 ===== -->
+  <section id="tab-summary" class="hide">
+    <div class="card">
+      <div class="toolbar">
+        <div class="left"><b>📈 월평균 콜수</b></div>
+        <span class="muted">막대 = 하루 평균 콜수 (그 달 총콜수 ÷ 기록된 일수)</span>
+      </div>
+      <div id="month-chart" class="mchart"></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="left"><b>📅 요일별 평균 콜수</b></div>
+        <span class="muted">막대 = 그 요일 하루 평균 콜수 (아래 기간 선택 반영)</span>
+      </div>
+      <div id="weekday-chart" class="mchart"></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="left">
+          <b>📊 일자별 콜수 · 광고비</b>
+          <select id="sum-month" onchange="renderSummary()"></select>
+        </div>
+        <span class="muted">막대 길이로 콜 많은 날을 한눈에 · 광고비 칸은 클릭해서 수정</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="sumtable">
+          <thead>
+            <tr><th>날짜</th><th class="barcell">콜수</th><th class="num">광고비(원)</th><th class="num">콜당 광고비</th></tr>
+          </thead>
+          <tbody id="sum-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ================= 데이터 저장/불러오기 ================= */
+/* ▼▼▼ 구글시트 연동: 아래 따옴표 안에 Apps Script 웹앱 주소(끝이 /exec)를 붙여넣으세요 ▼▼▼ */
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwUCu4fC-YdJvIeKoqx3cPea9TFwg_uNVj90-ts6ItaPNtAt96Q4n2I-B8-tyETvO8s/exec";
+/* ▲▲▲ 비워두면 구글시트 없이 이 컴퓨터에만 저장됩니다 ▲▲▲ */
+
+const LS_CALLS="callmgr_calls", LS_AD="callmgr_ad", LS_SEEDED="callmgr_seeded_v1";
+let calls=[];      // [{id,date,phone,memo}]
+let adSpend={};    // { "2026-07-10": 442274 }
+
+function uid(){ return 'c'+Math.random().toString(36).slice(2,9); }
+function saveLocal(){
+  localStorage.setItem(LS_CALLS, JSON.stringify(calls));
+  localStorage.setItem(LS_AD, JSON.stringify(adSpend));
+}
+function save(){ saveLocal(); scheduleSync(); }
+function load(){
+  calls = JSON.parse(localStorage.getItem(LS_CALLS)||"[]");
+  adSpend = JSON.parse(localStorage.getItem(LS_AD)||"{}");
+}
+
+/* ================= 구글시트 동기화 ================= */
+function setSync(msg){
+  const el=document.getElementById("syncStatus");
+  if(el) el.textContent = GAS_URL ? ("☁ "+msg) : "로컬 저장 전용 (구글시트 미연결)";
+}
+let pushTimer=null;
+function scheduleSync(){          // 입력/수정 후 잠깐 뒤 자동으로 시트에 저장
+  if(!GAS_URL) return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(()=>pushToSheet(true), 1200);
+}
+async function pushToSheet(silent){
+  if(!GAS_URL){ if(!silent) alert("먼저 코드 맨 위 GAS_URL에 구글 웹앱 주소를 넣어주세요."); return; }
+  setSync("구글시트에 저장 중…");
+  try{
+    await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({calls,adSpend})});
+    setSync("구글시트 저장됨 · "+new Date().toLocaleTimeString());
+  }catch(e){
+    setSync("저장 실패(인터넷 확인) · 로컬에는 저장됨");
+  }
+}
+async function pullFromSheet(silent){
+  if(!GAS_URL){ if(!silent) alert("먼저 코드 맨 위 GAS_URL에 구글 웹앱 주소를 넣어주세요."); return; }
+  setSync("구글시트에서 불러오는 중…");
+  try{
+    const res=await fetch(GAS_URL,{method:"GET"});
+    const d=await res.json();
+    const hasRemote=(d.calls&&d.calls.length)||(d.adSpend&&Object.keys(d.adSpend).length);
+    if(hasRemote){
+      calls=d.calls||[]; adSpend=d.adSpend||{};
+      saveLocal();
+      fillMonthSelects(); renderKpis(); renderList();
+      if(!document.getElementById("tab-summary").classList.contains("hide")) renderSummary();
+      setSync("불러오기 완료 · "+new Date().toLocaleTimeString());
+    }else{
+      setSync("시트가 비어 있어 현재 데이터를 올립니다…");
+      pushToSheet(true);      // 시트가 비어 있으면 이 컴퓨터 데이터를 올림
+    }
+  }catch(e){
+    setSync("불러오기 실패(인터넷 확인) · 로컬 데이터 사용");
+  }
+}
+
+/* ================= 최초 실행 시 기존 데이터 심기 ================= */
+const SEED_CALLS = {
+"2026-07-10":[["01031597373","600RT 구매 2콜"],["01096640863","캠핑카렌트"],["01040545353","이상준결제"],["01048459516","견적서결제"],["01063140667","하이브리드하이"],["01041083062","자차/즉차문의"],["01033378522","내일방문문의"]],
+"2026-07-11":[["01035737343","24년식자차특장"],["01033378522","내일방문문의"]],
+"2026-07-12":[["01096915869","병원장과방문출고시점문의"]],
+"2026-07-13":[["01020143800","캠핑카정비문의"],["01037496420","자차특장 660 블랙시트"],["01050020268","자차 990 문의"],["카톡","2열 AI시트 AS"],["01054458003","3대한정2450만원"],["01027241758","2450만원차량포함인문의"],["01053758229","2450장애인혜택문의"],["01025878424","하이구매용"],["01065287702","시트교체660만원"]],
+"2026-07-14":[["01096915869","병원계약자완성일"],["01025563505","김민수중도금입금"],["01050020268","홈페이지문의시트색상"],["01062801527","유튜브차값제외문의"],["01047728303","박정언계약자문의"],["01080081416","심성욱계약자서류요청"],["01063272828","로우리무진벤티택시"]],
+"2026-07-15":[["01071433397","신차660썬팅17일오전방문"],["01041148230","신차로우/가드너+ai1440"],["01022560122","방송촬영제안"],["01091990112","최대현1500입금"],["01097666666","자차660견적문의대전"],["01064110423","장세웅캠핑카렌트문의"]],
+"2026-07-16":[["01055404576","7인승개조문의"],["01031597373","600RT구매자출고일정"],["01042004424","캠핑카사고수리문의"],["01050020268","자차특장1410만방문예약"],["01035661063","신차660문의"]],
+"2026-07-17":[["01037788331","600RT렌트문의"],["01041682099","신차방문문의"],["01053529339","캠핑카문의"],["01051765900","에르메스문의1440"]],
+"2026-07-18":[["01089995373","자차2021년형시트작업"],["01050020268","자차1090방문2시"],["01087046486","방문송파"],["01053494419","방문서울내일방문"],["01094855702","스타리아불가통보"],["01022801717","28일범퍼손상카라반오전화"]],
+"2026-07-19":[["01071788091","중고문의"],["01087656785","600RT방문"],["01053602580","캠핑카구매문의"],["01053494419","방문도착전화"],["01071678723","장기랜트보증금설명"],["01047079352","자차카니발캠핑카"]],
+"2026-07-20":[["01091286022","자차가솔린시그니처ai시트"],["01055474688","카니발7인승작업(홈피)"],["01052415117","캐딜락S클레스"],["01095707900","캠핑카수요일 수리문의"]],
+"2026-07-21":[["01091286022","자차의전시트문의"],["01093446823","캠핑카타이어교체문의"],["01033386787","자차24년식시트바닥견적문의"],["01091392285","택시블랙하이루프"],["01066848873","자차2015년식불가"]],
+"2026-07-22":[["01025563505","김민수고객출고일정문의"],["01046938350","600RT문의"],["01096915869","청라병원오늘출고문의"],["01045402242","전시장2시방문예약"],["01099098690","자차2열회전3열침대바닥천장TV"],["01082853644","최현석신차노블휘발유로우견적문의"],["01028148522","동영상보고전화1190"],["01076593234","1190 영상보고 전화"]],
+"2026-07-23":[["01062680048","이상수고객옵션변경문의"],["01036090270","캠핑카문의746견인고리"],["01091286022","자차고객견적문의"],["01088280113","자차660문의"],["01086208110","장기렌트문의"],["01083561940","캠핑카렌트"]],
+"2026-07-24":[["01072244384","장기렌트문의"],["01040651925","신차2490문의"],["07076628585","ai의전시트4열문의"],["01055585243","11인승문의"]],
+"2026-07-25":[["01067089282","전시장방문1시방문"],["01053570082","신차택시의전견적문의"],["01099906695","캠핑카대여"]],
+"2026-07-27":[["01029334907","신차엑스라인"],["01040978155","구변계약자출고일정문의"],["01092039214","부산고객문의"]],
+"2026-07-28":[["01066852368","전시장도착고객 전화"]],
+"2026-07-29":[["01046418878","출고후세금계산서요청"],["01037680887","1090문의월요일방문예정"],["01083503258","캠핑카구매문의"],["01058330746","캠핑카렌트문의"],["01074883345","신차로우구매유아시트"],["01080081416","신선욱구매차량AS(TV소리)"]],
+"2026-07-30":[["01071115943","신차하이1200상담방문"],["01091089892","즉시출고문의"],["01031228855","캠핑카구매문의"],["01063455652","자차전시장위치문의"],["01085825583","전시장도착고객"],["01077510063","신차로우견적문의"]],
+"2026-07-31":[["01039192066","카니발중고"],["01056538433","자차전시장방문"],["01049200360","로우일요일2시방문"],["01083448539","신차1090특장견적문의"],["01099991009","자차시트교체 문의"],["01047728303","박경언고객출고문의"]],
+"2026-08-01":[["01047728303",""],["01055474688",""],["01083503258",""],["01074344273",""],["01028244440",""],["01087923177",""],["01055027008",""]],
+"2026-08-02":[["01083503258","부산에서전시장방문"],["01027726285","자차23열교체"],["01049200360","매장도착점심식사"],["01037159669","올뉴카니발불가"]],
+"2026-08-03":[["01054697857","좌석배열문의"],["01046215570","캠핑카판매문의"],["01056361397","캠핑카방문예정"],["01063364959","위치문의방문예정"]],
+"2026-08-04":[["01083151144","660만원패키지오후방문"],["01041480567","전시장방문내일"],["01053899409","송수복고객2천입금"],["01085825583","전시장AS방문"],["01045679887","CV1구매문의"],["01088142918","신차로우하이문의"],["01042827703","신차3열침대외국인"],["01090019194","자차4세대견적문의"],["01092458155","금일차량출고문의"],["01054980819","캠핑카렌트문의"]],
+"2026-08-05":[["01053815913","홈피문의고객럭셔리에르메스"],["01057410105","차량까지구매문의"],["01075164992","천매매장있었는지"]],
+"2026-08-06":[["01028061222","프로모션문의"],["01063461127","장기렌트문의"],["01056709316","장기렌트금융사문의"],["0312657529","7인승차량문의"]],
+"2026-08-07":[["01037215026","장기렌트 로우견적 전달"],["01048080587","CV1구매문의"],["01026686325","990P기아계열사특장문의"],["01086230880","내일2시전시장방문"],["01031717738","캠핑카렌트"],["01027787864","600RT수리문의"]],
+"2026-08-08":[["01028340226","자차990문의"],["01054661885","전시장문의"]],
+"2026-08-10":[["01025563505","김민수고객출고일정문의"],["01037306743","신차하이견적문의"],["01097850242","대표통화요청"],["01052238634","카니발캠핑카문의"],["01033894789","카니발할부문의"],["01025620063","카렌스처럼큰차량중고"]]
+};
+const SEED_AD = {
+"2026-07-01":442274,"2026-07-02":400878,"2026-07-03":252617,"2026-07-04":159747,"2026-07-05":232351,
+"2026-07-06":376797,"2026-07-07":253073,"2026-07-08":363400,"2026-07-09":345785,"2026-07-10":159163,
+"2026-07-11":250947,"2026-07-12":86716,"2026-07-13":196919,"2026-07-14":256621,"2026-07-15":329240,
+"2026-07-16":331810,"2026-07-17":336624,"2026-07-18":248710,"2026-07-19":127204,"2026-07-20":280531,
+"2026-07-21":223971,"2026-07-22":234094,"2026-07-23":304990,"2026-07-24":218901,"2026-07-25":254574,
+"2026-07-26":232671,"2026-07-27":234667,"2026-07-28":309329,"2026-07-29":138975,"2026-07-30":48763,
+"2026-07-31":198339,"2026-08-01":229685,"2026-08-02":219813,"2026-08-03":217586,"2026-08-04":237156,
+"2026-08-05":286768,"2026-08-06":259119,"2026-08-07":199634,"2026-08-08":222942,"2026-08-09":224647,
+"2026-08-10":220527
+};
+function seedIfNeeded(){
+  if(localStorage.getItem(LS_SEEDED)) return;
+  const seeded=[];
+  for(const date in SEED_CALLS){
+    for(const [phone,memo] of SEED_CALLS[date]){
+      seeded.push({id:uid(),date,phone,memo});
+    }
+  }
+  calls=seeded;
+  adSpend=Object.assign({},SEED_AD);
+  save();
+  localStorage.setItem(LS_SEEDED,"1");
+}
+
+/* ================= 유틸 ================= */
+const WD=["일","월","화","수","목","금","토"];
+function wdOf(d){ const [y,m,day]=d.split("-").map(Number); return new Date(y,m-1,day).getDay(); }
+function fmtDate(d){ const [y,m,day]=d.split("-").map(Number); return `${m}월 ${day}일`; }
+function monthKey(d){ return d.slice(0,7); }
+function fmtMonth(mk){ const [y,m]=mk.split("-"); return `${y}년 ${Number(m)}월`; }
+function won(n){ return (n||0).toLocaleString("ko-KR"); }
+function today(){
+  const t=new Date();
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+}
+function esc(s){ return (s||"").replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])); }
+function isoOf(dt){ return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`; }
+
+/* ================= 탭 ================= */
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));
+  document.getElementById("tab-input").classList.toggle("hide",name!=="input");
+  document.getElementById("tab-summary").classList.toggle("hide",name!=="summary");
+  if(name==="summary") renderSummary();
+}
+
+/* ================= 월 선택 채우기 ================= */
+function allMonths(){
+  const set=new Set();
+  calls.forEach(c=>set.add(monthKey(c.date)));
+  Object.keys(adSpend).forEach(d=>set.add(monthKey(d)));
+  return [...set].sort().reverse();
+}
+function fillMonthSelects(){
+  const months=allMonths();
+  for(const id of ["filter-month","sum-month"]){
+    const sel=document.getElementById(id);
+    const prev=sel.value;
+    sel.innerHTML=`<option value="">전체 기간</option>`+months.map(m=>`<option value="${m}">${fmtMonth(m)}</option>`).join("");
+    if(prev && [...sel.options].some(o=>o.value===prev)) sel.value=prev;
+  }
+}
+
+/* ================= KPI ================= */
+function renderKpis(){
+  const td=today(), mk=monthKey(td);
+  const todayCnt=calls.filter(c=>c.date===td).length;
+  const monthCalls=calls.filter(c=>monthKey(c.date)===mk);
+  const monthCnt=monthCalls.length;
+  let monthAd=0; Object.keys(adSpend).forEach(d=>{ if(monthKey(d)===mk) monthAd+=adSpend[d]; });
+  const perCall=monthCnt?Math.round(monthAd/monthCnt):0;
+  document.getElementById("kpis").innerHTML=`
+    <div class="kpi blue"><div class="lab">오늘 콜수</div><div class="val">${todayCnt}<small>콜</small></div></div>
+    <div class="kpi blue"><div class="lab">이번 달 콜수</div><div class="val">${monthCnt}<small>콜</small></div></div>
+    <div class="kpi amber"><div class="lab">이번 달 광고비</div><div class="val" style="font-size:22px;">${won(monthAd)}<small>원</small></div></div>
+    <div class="kpi green"><div class="lab">콜당 광고비</div><div class="val" style="font-size:22px;">${won(perCall)}<small>원</small></div></div>`;
+}
+
+/* ================= 입력 ================= */
+function addCall(){
+  const date=document.getElementById("in-date").value;
+  const phone=document.getElementById("in-phone").value.trim();
+  const memo=document.getElementById("in-memo").value.trim();
+  if(!date){ alert("날짜를 선택하세요."); return; }
+  if(!phone && !memo){ alert("전화번호나 상담내용을 입력하세요."); return; }
+  calls.push({id:uid(),date,phone,memo});
+  save();
+  document.getElementById("in-phone").value="";
+  document.getElementById("in-memo").value="";
+  document.getElementById("in-phone").focus();
+  fillMonthSelects(); renderKpis(); renderList();
+}
+function delCall(id){
+  calls=calls.filter(c=>c.id!==id);
+  save(); renderKpis(); renderList();
+}
+function editCall(id,field,value){
+  const c=calls.find(x=>x.id===id);
+  if(!c) return;
+  const v=(value||"").trim();
+  if(c[field]===v) return;      // 변경 없음
+  c[field]=v;
+  save();                       // 콜수·날짜는 안 바뀌므로 목록 재렌더 없이 저장만
+}
+
+/* ================= 목록 렌더(날짜 카드) ================= */
+function renderList(){
+  const q=document.getElementById("search").value.trim().toLowerCase();
+  const mf=document.getElementById("filter-month").value;
+  let rows=calls.filter(c=>{
+    if(mf && monthKey(c.date)!==mf) return false;
+    if(q && !((c.phone||"").toLowerCase().includes(q) || (c.memo||"").toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const box=document.getElementById("list");
+  if(!rows.length){ box.innerHTML=`<div class="empty">📭 기록이 없습니다.</div>`; return; }
+  const byDate={};
+  rows.forEach(c=>{ (byDate[c.date]=byDate[c.date]||[]).push(c); });
+  const dates=Object.keys(byDate).sort();
+  const min=dates[0], max=dates[dates.length-1];
+  // 첫 주의 월요일로 정렬
+  const startD=new Date(min+"T00:00:00");
+  startD.setDate(startD.getDate()-((startD.getDay()+6)%7));
+  const endD=new Date(max+"T00:00:00");
+  // 주 목록(월요일 시작) 생성 후 최근 주가 위로 오도록 역순
+  const weeks=[];
+  let cur=new Date(startD);
+  while(cur<=endD){ weeks.push(new Date(cur)); cur.setDate(cur.getDate()+7); }
+  weeks.reverse();
+
+  box.innerHTML=weeks.map(ws=>{
+    let cells="";
+    for(let i=0;i<7;i++){
+      const d=new Date(ws); d.setDate(ws.getDate()+i);
+      const ds=isoOf(d), wd=d.getDay();
+      const cls=wd===0?"sun":wd===6?"sat":"";
+      const items=byDate[ds];
+      if(items && items.length){
+        const calls_html=items.map(c=>`<div class="call">
+            <div class="info">
+              <div class="ph" contenteditable="true" spellcheck="false" data-ph
+                   onblur="editCall('${c.id}','phone',this.textContent)"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(c.phone)}</div>
+              <div class="mm" contenteditable="true" spellcheck="false" data-mm
+                   onblur="editCall('${c.id}','memo',this.textContent)"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(c.memo)}</div>
+            </div>
+            <button class="btn-del" title="삭제" onclick="delCall('${c.id}')">✕</button>
+          </div>`).join("");
+        cells+=`<div class="day-card ${cls}">
+          <div class="dhead"><span class="dt">${fmtDate(ds)}<span class="wd">(${WD[wd]})</span></span><span class="cnt">${items.length}콜</span></div>
+          <div class="calls">${calls_html}</div>
+        </div>`;
+      }else{
+        // 콜 없는 날: 범위 안이면 빈 카드, 범위 밖(다른 달·데이터 전후)이면 빈 슬롯
+        const inRange = ds>=min && ds<=max && (!mf||monthKey(ds)===mf);
+        if(inRange){
+          cells+=`<div class="day-card empty-day ${cls}">
+            <div class="dhead"><span class="dt">${fmtDate(ds)}<span class="wd">(${WD[wd]})</span></span></div>
+          </div>`;
+        }else{
+          cells+=`<div class="day-slot-blank"></div>`;
+        }
+      }
+    }
+    return `<div class="week-row">${cells}</div>`;
+  }).join("");
+}
+
+/* ================= 월평균 콜수 차트 ================= */
+function renderMonthlyChart(){
+  const box=document.getElementById("month-chart");
+  // 월별: 총 콜수 + 기록된 마지막 일(콜 또는 광고비 기준)
+  const total={}, lastDay={};
+  calls.forEach(c=>{ const mk=monthKey(c.date); total[mk]=(total[mk]||0)+1; });
+  const allDates=new Set([...calls.map(c=>c.date),...Object.keys(adSpend)]);
+  allDates.forEach(d=>{ const mk=monthKey(d), day=Number(d.slice(8,10));
+    if(day>(lastDay[mk]||0)) lastDay[mk]=day; });
+  const months=[...new Set([...Object.keys(total),...Object.keys(lastDay)])].sort();
+  if(!months.length){ box.innerHTML=`<div class="empty" style="margin:auto;">데이터가 없습니다.</div>`; return; }
+  const curMk=monthKey(today());
+  const rows=months.map(mk=>{
+    const days=lastDay[mk]||1;
+    const avg=(total[mk]||0)/days;
+    return {mk,total:total[mk]||0,days,avg};
+  });
+  const maxAvg=Math.max(0.1,...rows.map(r=>r.avg));
+  box.innerHTML=rows.map(r=>{
+    const h=Math.round((r.avg/maxAvg)*160)+4;
+    const [y,m]=r.mk.split("-");
+    return `<div class="mcol ${r.mk===curMk?'cur':''}" title="${fmtMonth(r.mk)} · 총 ${r.total}콜 / ${r.days}일">
+      <div class="mval">${r.avg.toFixed(1)}</div>
+      <div class="mbar" style="height:${h}px"></div>
+      <div class="mlab">${Number(m)}월</div>
+      <div class="msub">총 ${r.total}콜</div>
+    </div>`;
+  }).join("");
+}
+
+/* ================= 요일별 평균 콜수 차트 ================= */
+function renderWeekdayChart(mf){
+  const box=document.getElementById("weekday-chart");
+  // 콜수 집계(날짜별)
+  const cnt={};
+  calls.forEach(c=>{ if(!mf||monthKey(c.date)===mf) cnt[c.date]=(cnt[c.date]||0)+1; });
+  // 기간(달력 전체 일)을 min~max로 잡아 0콜인 날도 분모에 포함
+  const pool=[...calls.map(c=>c.date),...Object.keys(adSpend)].filter(d=>!mf||monthKey(d)===mf);
+  if(!pool.length){ box.innerHTML=`<div class="empty" style="margin:auto;">데이터가 없습니다.</div>`; return; }
+  const min=pool.reduce((a,b)=>a<b?a:b), max=pool.reduce((a,b)=>a>b?a:b);
+  const sum=[0,0,0,0,0,0,0], days=[0,0,0,0,0,0,0];
+  let cur=new Date(min+"T00:00:00"), end=new Date(max+"T00:00:00");
+  while(cur<=end){
+    const ds=`${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,"0")}-${String(cur.getDate()).padStart(2,"0")}`;
+    const w=cur.getDay();
+    days[w]++; sum[w]+=(cnt[ds]||0);
+    cur.setDate(cur.getDate()+1);
+  }
+  const order=[1,2,3,4,5,6,0]; // 월~일
+  const avgs=order.map(w=>days[w]?sum[w]/days[w]:0);
+  const maxAvg=Math.max(0.1,...avgs);
+  box.innerHTML=order.map((w,i)=>{
+    const avg=avgs[i], h=Math.round((avg/maxAvg)*160)+4;
+    const cls=w===0?"wsun":w===6?"wsat":"";
+    return `<div class="mcol ${cls}" title="${WD[w]}요일 · 총 ${sum[w]}콜 / ${days[w]}일">
+      <div class="mval">${avg.toFixed(1)}</div>
+      <div class="mbar" style="height:${h}px"></div>
+      <div class="mlab">${WD[w]}</div>
+      <div class="msub">${days[w]}일</div>
+    </div>`;
+  }).join("");
+}
+
+/* ================= 요약 렌더(막대) ================= */
+function renderSummary(){
+  const mf0=document.getElementById("sum-month").value;
+  renderMonthlyChart();
+  renderWeekdayChart(mf0);
+  const mf=document.getElementById("sum-month").value;
+  const cnt={};
+  calls.forEach(c=>{ if(!mf||monthKey(c.date)===mf) cnt[c.date]=(cnt[c.date]||0)+1; });
+  const dateSet=new Set(Object.keys(cnt));
+  Object.keys(adSpend).forEach(d=>{ if(!mf||monthKey(d)===mf) dateSet.add(d); });
+  const dates=[...dateSet].sort().reverse();
+  const body=document.getElementById("sum-body");
+  if(!dates.length){ body.innerHTML=`<tr><td colspan="4" class="empty">데이터가 없습니다.</td></tr>`; return; }
+  const maxC=Math.max(1,...dates.map(d=>cnt[d]||0));
+  let tc=0,ta=0;
+  body.innerHTML=dates.map(d=>{
+    const c=cnt[d]||0, a=adSpend[d]||0; tc+=c; ta+=a;
+    const per=c?Math.round(a/c):0;
+    const w=Math.round((c/maxC)*100);
+    const wd=wdOf(d), wdcls=wd===0?"weekend-sun":wd===6?"weekend-sat":"";
+    return `<tr>
+      <td class="date">${fmtDate(d)}<span class="wd ${wdcls}">(${WD[wd]})</span></td>
+      <td class="barcell"><div class="bar-wrap"><div class="bar ${c?'':'zero'}" style="width:${w}%"></div><span class="bar-num">${c}</span></div></td>
+      <td class="num"><input type="number" class="cost-input" value="${a||''}" placeholder="0" onchange="setCost('${d}',this.value)"></td>
+      <td class="num">${c&&a?won(per):'<span class="muted">-</span>'}</td>
+    </tr>`;
+  }).join("") + `<tr class="total">
+      <td class="date">합계 (${dates.length}일)</td>
+      <td class="barcell">${tc}콜</td>
+      <td class="num">${won(ta)}</td>
+      <td class="num">${tc&&ta?won(Math.round(ta/tc)):'-'}</td>
+    </tr>`;
+}
+function setCost(date,val){
+  const n=parseInt(String(val).replace(/[^0-9]/g,""),10);
+  if(!n){ delete adSpend[date]; } else { adSpend[date]=n; }
+  save(); renderKpis(); renderSummary();
+}
+
+/* ================= 백업 ================= */
+function exportData(){
+  const data={calls,adSpend,exportedAt:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="콜관리_백업_"+today()+".json";
+  a.click();
+}
+function importData(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!Array.isArray(d.calls)) throw new Error("형식 오류");
+      if(!confirm("현재 데이터를 백업 파일 내용으로 덮어쓸까요?")) return;
+      calls=d.calls; adSpend=d.adSpend||{};
+      save(); fillMonthSelects(); renderKpis(); renderList(); renderSummary();
+      alert("불러오기 완료!");
+    }catch(e){ alert("불러오기 실패: "+e.message); }
+  };
+  r.readAsText(file);
+  ev.target.value="";
+}
+
+/* ================= 시작 ================= */
+load();
+seedIfNeeded();
+document.getElementById("in-date").value=today();
+fillMonthSelects();
+renderKpis();
+renderList();
+setSync("연결됨");
+if(GAS_URL) pullFromSheet(true);   // 시작할 때 구글시트에서 최신 데이터 가져오기
+</script>
+</body>
+</html>
