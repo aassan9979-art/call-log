@@ -190,7 +190,7 @@
 
 <header>
   <h1>📞 고객 콜 관리</h1>
-  <p>전화가 오면 바로 입력 · 일자별 자동 정리 · 이 컴퓨터 + ☁구글시트에 저장</p>
+  <p>전화가 오면 날짜 칸의 ＋ 입력으로 바로 기록 · 일자별 자동 정리 · 이 컴퓨터 + ☁구글시트에 저장</p>
 </header>
 
 <div class="wrap">
@@ -204,26 +204,6 @@
 
   <!-- ===== 입력 탭 ===== -->
   <section id="tab-input">
-    <div class="card">
-      <h2>✏️ 새 콜 입력</h2>
-      <div class="form-row">
-        <div class="field">
-          <label>날짜</label>
-          <input type="date" id="in-date">
-        </div>
-        <div class="field">
-          <label>전화번호</label>
-          <input type="text" id="in-phone" placeholder="010-1234-5678" onkeydown="if(event.key==='Enter')document.getElementById('in-memo').focus()">
-        </div>
-        <div class="field" style="flex:1;">
-          <label>상담내용</label>
-          <input type="text" class="memo" id="in-memo" placeholder="예: 660만원 자차특장 견적문의" onkeydown="if(event.key==='Enter')addCall()">
-        </div>
-        <button class="btn-add" onclick="addCall()">＋ 추가</button>
-      </div>
-      <p class="muted" style="margin:10px 0 0;">전화번호 입력 후 <b>Enter</b> → 상담내용, 다시 <b>Enter</b>로 바로 저장됩니다.</p>
-    </div>
-
     <div class="card">
       <div class="toolbar">
         <div class="left">
@@ -416,19 +396,6 @@ function renderKpis(){
 }
 
 /* ================= 입력 ================= */
-function addCall(){
-  const date=document.getElementById("in-date").value;
-  const phone=document.getElementById("in-phone").value.trim();
-  const memo=document.getElementById("in-memo").value.trim();
-  if(!date){ alert("날짜를 선택하세요."); return; }
-  if(!phone && !memo){ alert("전화번호나 상담내용을 입력하세요."); return; }
-  calls.push({id:uid(),date,phone,memo});
-  save();
-  document.getElementById("in-phone").value="";
-  document.getElementById("in-memo").value="";
-  document.getElementById("in-phone").focus();
-  fillMonthSelects(); renderKpis(); renderList();
-}
 function delCall(id){
   calls=calls.filter(c=>c.id!==id);
   save(); renderKpis(); renderList();
@@ -727,7 +694,6 @@ function importData(ev){
 
 /* ================= 시작 ================= */
 load();                            // 캐시(localStorage)를 먼저 표시 — 시드 없음
-document.getElementById("in-date").value=today();
 fillMonthSelects();
 renderKpis();
 renderList();
