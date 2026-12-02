@@ -586,9 +586,25 @@ function renderSummary(){
   calls.forEach(c=>{ if(!mf||monthKey(c.date)===mf) cnt[c.date]=(cnt[c.date]||0)+1; });
   const dateSet=new Set(Object.keys(cnt));
   Object.keys(adSpend).forEach(d=>{ if(!mf||monthKey(d)===mf) dateSet.add(d); });
-  const dates=[...dateSet].sort().reverse();
+  const recorded=[...dateSet].sort();
   const body=document.getElementById("sum-body");
-  if(!dates.length){ body.innerHTML=`<tr><td colspan="4" class="empty">데이터가 없습니다.</td></tr>`; return; }
+  if(!recorded.length && !mf){ body.innerHTML=`<tr><td colspan="4" class="empty">데이터가 없습니다.</td></tr>`; return; }
+  // 콜·광고비가 없는 날도 표에 넣음: 첫 기록일(월 선택 시 1일)부터 오늘(지난 달은 말일)까지
+  const td=today(), firstRec=recorded[0], lastRec=recorded[recorded.length-1];
+  let min, max;
+  if(mf){
+    const [fy,fm]=mf.split("-").map(Number);
+    min=mf+"-01";
+    if(mf<monthKey(td)) max=isoOf(new Date(fy,fm,0));
+    else if(mf===monthKey(td)) max=(lastRec&&lastRec>td)?lastRec:td;
+    else max=lastRec||min;
+  }else{
+    min=firstRec;
+    max=lastRec>td?lastRec:td;
+  }
+  const dates=[];
+  for(let cur=new Date(min+"T00:00:00"), end=new Date(max+"T00:00:00"); cur<=end; cur.setDate(cur.getDate()+1)) dates.push(isoOf(cur));
+  dates.reverse();
   const maxC=Math.max(1,...dates.map(d=>cnt[d]||0));
   let tc=0,ta=0;
   body.innerHTML=dates.map(d=>{
