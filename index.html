@@ -443,11 +443,26 @@ function renderList(){
     return true;
   });
   const box=document.getElementById("list");
-  if(!rows.length){ box.innerHTML=`<div class="empty">📭 기록이 없습니다.</div>`; return; }
+  if(!rows.length && q){ box.innerHTML=`<div class="empty">📭 기록이 없습니다.</div>`; return; }
   const byDate={};
   rows.forEach(c=>{ (byDate[c.date]=byDate[c.date]||[]).push(c); });
   const dates=Object.keys(byDate).sort();
-  const min=dates[0], max=dates[dates.length-1];
+  const td=today();
+  const firstCall=dates[0], lastCall=dates[dates.length-1];
+  // 표시 범위: 검색 중이면 검색된 날짜만, 아니면 콜이 없어도 오늘(또는 그 달 말일)까지 날짜를 보여줌
+  let min, max;
+  if(q){
+    min=firstCall; max=lastCall;
+  }else if(mf){
+    const [fy,fm]=mf.split("-").map(Number);
+    min=mf+"-01";
+    if(mf<monthKey(td)) max=isoOf(new Date(fy,fm,0));          // 지난 달: 말일까지
+    else if(mf===monthKey(td)) max=(lastCall&&lastCall>td)?lastCall:td;   // 이번 달: 오늘까지
+    else max=lastCall||min;                                     // 앞날의 달: 기록된 날까지
+  }else{
+    min=firstCall||td;
+    max=(lastCall&&lastCall>td)?lastCall:td;
+  }
   // 첫 주의 월요일로 정렬
   const startD=new Date(min+"T00:00:00");
   startD.setDate(startD.getDate()-((startD.getDay()+6)%7));
@@ -482,8 +497,9 @@ function renderList(){
           <div class="calls">${calls_html}</div>
         </div>`;
       }else{
-        // 콜 없는 날: 범위 안이면 빈 카드, 범위 밖(다른 달·데이터 전후)이면 빈 슬롯
-        const inRange = ds>=min && ds<=max && (!mf||monthKey(ds)===mf);
+        // 콜 없는 날: 날짜만 있는 빈 카드. 검색 중에는 검색 범위 안만, 월 선택 중에는 그 달만 표시
+        const inRange = q ? (ds>=min && ds<=max && (!mf||monthKey(ds)===mf))
+                          : (!mf||monthKey(ds)===mf);
         if(inRange){
           cells+=`<div class="day-card empty-day ${cls}">
             <div class="dhead"><span class="dt">${fmtDate(ds)}<span class="wd">(${WD[wd]})</span></span></div>
