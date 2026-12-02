@@ -92,6 +92,15 @@
   .call .ph[contenteditable]:empty:before{content:"번호 입력";color:#b6bcc6;font-weight:400;}
   .call .mm[contenteditable]:empty:before{content:"내용 입력";color:#b6bcc6;}
 
+  /* 날짜 카드 안 입력 */
+  .dhead .cnt.hide{display:none;}
+  .calls:empty{display:none;}
+  .btn-addday{display:block;width:100%;padding:7px 4px;background:transparent;color:var(--sub);
+              font-size:12px;font-weight:700;border-radius:0;border-top:1px dashed #eef0f4;}
+  .btn-addday:hover{background:var(--brand-l);color:var(--brand-d);}
+  .day-card.empty-day:hover,.day-card.empty-day:focus-within{opacity:1;}
+  .call.draft{background:#f6f8fb;}
+
   .empty{color:var(--sub);text-align:center;padding:40px 10px;}
 
   /* 요약 표 + 막대 */
@@ -433,6 +442,73 @@ function editCall(id,field,value){
   save();                       // 콜수·날짜는 안 바뀌므로 목록 재렌더 없이 저장만
 }
 
+/* ================= 날짜 카드 안에서 바로 입력 ================= */
+function callRowHtml(c){
+  return `<div class="call">
+            <div class="info">
+              <div class="ph" contenteditable="true" spellcheck="false" data-ph
+                   onblur="editCall('${c.id}','phone',this.textContent)"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(c.phone)}</div>
+              <div class="mm" contenteditable="true" spellcheck="false" data-mm
+                   onblur="editCall('${c.id}','memo',this.textContent)"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(c.memo)}</div>
+            </div>
+            <button class="btn-del" title="삭제" onclick="delCall('${c.id}')">✕</button>
+          </div>`;
+}
+function updateDayCard(card){
+  const n=card.querySelectorAll(".call:not(.draft)").length;
+  const cnt=card.querySelector(".cnt");
+  if(cnt){ cnt.textContent=n+"콜"; cnt.classList.toggle("hide",n===0); }
+  card.classList.toggle("empty-day", n===0 && !card.querySelector(".call.draft"));
+}
+function startAdd(btn,ds){
+  const card=btn.closest(".day-card");
+  const list=card.querySelector(".calls");
+  const open=list.querySelector(".call.draft .ph");
+  if(open){ open.focus(); return; }          // 이미 입력 줄이 열려 있으면 그 줄로
+  const row=document.createElement("div");
+  row.className="call draft";
+  row.innerHTML=`<div class="info">
+      <div class="ph" contenteditable="true" spellcheck="false"></div>
+      <div class="mm" contenteditable="true" spellcheck="false"></div>
+    </div>
+    <button class="btn-del" title="취소">✕</button>`;
+  list.appendChild(row);
+  card.classList.remove("empty-day");
+  const ph=row.querySelector(".ph"), mm=row.querySelector(".mm");
+  let done=false;
+  function cancel(){ if(done) return; done=true; row.remove(); updateDayCard(card); }
+  function commit(again){
+    if(done) return;
+    const phone=ph.textContent.trim(), memo=mm.textContent.trim();
+    if(!phone && !memo){ cancel(); return; }   // 아무것도 안 썼으면 줄만 닫음
+    done=true;
+    const c={id:uid(),date:ds,phone,memo};
+    calls.push(c);
+    save();
+    row.insertAdjacentHTML("beforebegin",callRowHtml(c));
+    row.remove();
+    updateDayCard(card);
+    fillMonthSelects(); renderKpis();
+    if(again) startAdd(btn,ds);                // Enter로 저장하면 같은 날짜에 이어서 입력
+  }
+  ph.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); mm.focus(); }
+    else if(e.key==="Escape"){ cancel(); }
+  });
+  mm.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); commit(true); }
+    else if(e.key==="Escape"){ cancel(); }
+  });
+  const x=row.querySelector(".btn-del");
+  x.addEventListener("mousedown",e=>e.preventDefault());
+  x.addEventListener("click",cancel);
+  // 입력 줄 밖을 누르면 저장(비어 있으면 닫기)
+  row.addEventListener("focusout",()=>setTimeout(()=>{ if(!row.contains(document.activeElement)) commit(false); },0));
+  ph.focus();
+}
+
 /* ================= 목록 렌더(날짜 카드) ================= */
 function renderList(){
   const q=document.getElementById("search").value.trim().toLowerCase();
@@ -480,21 +556,12 @@ function renderList(){
       const ds=isoOf(d), wd=d.getDay();
       const cls=wd===0?"sun":wd===6?"sat":"";
       const items=byDate[ds];
+      const addBtn=`<button class="btn-addday" title="${fmtDate(ds)}에 콜 입력" onclick="startAdd(this,'${ds}')">＋ 입력</button>`;
       if(items && items.length){
-        const calls_html=items.map(c=>`<div class="call">
-            <div class="info">
-              <div class="ph" contenteditable="true" spellcheck="false" data-ph
-                   onblur="editCall('${c.id}','phone',this.textContent)"
-                   onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(c.phone)}</div>
-              <div class="mm" contenteditable="true" spellcheck="false" data-mm
-                   onblur="editCall('${c.id}','memo',this.textContent)"
-                   onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(c.memo)}</div>
-            </div>
-            <button class="btn-del" title="삭제" onclick="delCall('${c.id}')">✕</button>
-          </div>`).join("");
+        const calls_html=items.map(callRowHtml).join("");
         cells+=`<div class="day-card ${cls}">
           <div class="dhead"><span class="dt">${fmtDate(ds)}<span class="wd">(${WD[wd]})</span></span><span class="cnt">${items.length}콜</span></div>
-          <div class="calls">${calls_html}</div>
+          <div class="calls">${calls_html}</div>${addBtn}
         </div>`;
       }else{
         // 콜 없는 날: 날짜만 있는 빈 카드. 검색 중에는 검색 범위 안만, 월 선택 중에는 그 달만 표시
@@ -502,7 +569,8 @@ function renderList(){
                           : (!mf||monthKey(ds)===mf);
         if(inRange){
           cells+=`<div class="day-card empty-day ${cls}">
-            <div class="dhead"><span class="dt">${fmtDate(ds)}<span class="wd">(${WD[wd]})</span></span></div>
+            <div class="dhead"><span class="dt">${fmtDate(ds)}<span class="wd">(${WD[wd]})</span></span><span class="cnt hide">0콜</span></div>
+            <div class="calls"></div>${addBtn}
           </div>`;
         }else{
           cells+=`<div class="day-slot-blank"></div>`;
