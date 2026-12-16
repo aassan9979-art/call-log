@@ -387,7 +387,7 @@ function fillMonthSelects(){
 /* ================= KPI ================= */
 function renderKpis(){
   const td=today();
-  // 최근 15주(월~일) 주별 콜수 — 이번 주가 왼쪽
+  // 최근 15주(월~일) 주별 콜수 — 오래된 주가 왼쪽, 이번 주가 오른쪽 끝
   const t=new Date(td+"T00:00:00");
   t.setDate(t.getDate()-((t.getDay()+6)%7));
   let weekCards="";
@@ -398,7 +398,7 @@ function renderKpis(){
     const n=calls.filter(c=>c.date>=a&&c.date<=b).length;
     const lab=i===0?"이번 주":i===1?"지난주":`${ws.getMonth()+1}/${ws.getDate()}~`;
     const tip=`${ws.getMonth()+1}/${ws.getDate()}~${we.getMonth()+1}/${we.getDate()}`;
-    weekCards+=`<div class="kpi blue wk${i===0?" cur":""}" title="${tip}"><div class="lab">${lab}</div><div class="val">${n}<small>콜</small></div></div>`;
+    weekCards=`<div class="kpi blue wk${i===0?" cur":""}" title="${tip}"><div class="lab">${lab}</div><div class="val">${n}<small>콜</small></div></div>`+weekCards;
   }
   document.getElementById("kpis").innerHTML=weekCards;
 }
