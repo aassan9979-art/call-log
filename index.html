@@ -393,7 +393,7 @@ function renderKpis(){
   const t=new Date(td+"T00:00:00");
   t.setDate(t.getDate()-((t.getDay()+6)%7));
   let weekCards="";
-  const stat=[]; // 다 끝난 주(이번 주 제외)만 평균·최고·최저에 씀
+  const stat=[]; // 이번 주 포함, 첫 콜 기록 이후의 주만 평균·최고·최저에 씀
   const firstCall=calls.reduce((m,c)=>(!m||c.date<m)?c.date:m,"");
   for(let i=0;i<15;i++){
     const ws=new Date(t); ws.setDate(t.getDate()-7*i);
@@ -402,14 +402,14 @@ function renderKpis(){
     const n=calls.filter(c=>c.date>=a&&c.date<=b).length;
     const lab=i===0?"이번 주":i===1?"지난주":`${ws.getMonth()+1}/${ws.getDate()}~`;
     const tip=`${ws.getMonth()+1}/${ws.getDate()}~${we.getMonth()+1}/${we.getDate()}`;
-    if(i>0 && firstCall && b>=firstCall) stat.push({n,tip});
+    if(firstCall && b>=firstCall) stat.push({n,tip});
     weekCards=`<div class="kpi blue wk${i===0?" cur":""}" title="${tip}"><div class="lab">${lab}</div><div class="val">${n}<small>콜</small></div></div>`+weekCards;
   }
   let statCards="";
   if(stat.length){
     const avg=stat.reduce((t,x)=>t+x.n,0)/stat.length;
     const hi=stat.reduce((m,x)=>x.n>m.n?x:m), lo=stat.reduce((m,x)=>x.n<m.n?x:m);
-    const note=`이번 주 빼고 지난 ${stat.length}주 기준`;
+    const note=`이번 주 포함 최근 ${stat.length}주 기준`;
     statCards=`<div class="kpi green st sep" title="${note}"><div class="lab">주 평균</div><div class="val">${avg.toFixed(1)}<small>콜</small></div></div>`
       +`<div class="kpi amber st" title="${hi.tip} (${note})"><div class="lab">최고</div><div class="val">${hi.n}<small>콜</small></div></div>`
       +`<div class="kpi st" title="${lo.tip} (${note})"><div class="lab">최저</div><div class="val" style="color:var(--sub)">${lo.n}<small>콜</small></div></div>`;
