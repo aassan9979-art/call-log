@@ -19,9 +19,12 @@
   .wrap{max-width:100%;margin:0 auto;padding:16px 24px;}
 
   /* KPI 카드 */
-  .kpis{display:flex;flex-wrap:nowrap;gap:10px;margin-bottom:16px;overflow-x:auto;}
-  .kpis .kpi{flex:1 0 108px;min-width:108px;}
-  .kpi.wk .val{font-size:22px;}
+  .kpis{display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:16px;overflow-x:auto;}
+  .kpis .kpi{flex:1 0 60px;min-width:60px;padding:8px 6px;border-radius:10px;text-align:center;}
+  .kpis .kpi .lab{font-size:11px;margin-bottom:4px;white-space:nowrap;}
+  .kpis .kpi .val{font-size:19px;}
+  .kpis .kpi .val small{font-size:11px;margin-left:1px;}
+  .kpis .kpi.mon{flex:1.4 0 84px;}
   .kpi.wk.cur{border-color:var(--brand);}
   .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
        box-shadow:0 1px 3px rgba(0,0,0,.04);}
@@ -387,21 +390,21 @@ function renderKpis(){
   const td=today(), mk=monthKey(td);
   const monthCalls=calls.filter(c=>monthKey(c.date)===mk);
   const monthCnt=monthCalls.length;
-  // 최근 6주(월~일) 주별 콜수 — 이번 주가 왼쪽
+  // 최근 15주(월~일) 주별 콜수 — 이번 주가 왼쪽
   const t=new Date(td+"T00:00:00");
   t.setDate(t.getDate()-((t.getDay()+6)%7));
   let weekCards="";
-  for(let i=0;i<6;i++){
+  for(let i=0;i<15;i++){
     const ws=new Date(t); ws.setDate(t.getDate()-7*i);
     const we=new Date(ws); we.setDate(ws.getDate()+6);
     const a=isoOf(ws), b=isoOf(we);
     const n=calls.filter(c=>c.date>=a&&c.date<=b).length;
-    const lab=i===0?"이번 주":i===1?"지난주":`${ws.getMonth()+1}/${ws.getDate()}~${we.getMonth()+1}/${we.getDate()}`;
+    const lab=i===0?"이번 주":i===1?"지난주":`${ws.getMonth()+1}/${ws.getDate()}~`;
     const tip=`${ws.getMonth()+1}/${ws.getDate()}~${we.getMonth()+1}/${we.getDate()}`;
     weekCards+=`<div class="kpi blue wk${i===0?" cur":""}" title="${tip}"><div class="lab">${lab}</div><div class="val">${n}<small>콜</small></div></div>`;
   }
   document.getElementById("kpis").innerHTML=`
-    <div class="kpi blue"><div class="lab">이번 달 콜수</div><div class="val">${monthCnt}<small>콜</small></div></div>`+weekCards;
+    <div class="kpi blue mon"><div class="lab">이번 달</div><div class="val">${monthCnt}<small>콜</small></div></div>`+weekCards;
 }
 
 /* ================= 입력 ================= */
