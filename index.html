@@ -150,50 +150,6 @@
 </style>
 </head>
 <body>
-<!-- ===== 로그인 잠금 화면 ===== -->
-<div id="lockScreen" style="position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#1e40af,#0f172a);display:flex;align-items:center;justify-content:center;">
-  <div style="background:#fff;border-radius:18px;padding:34px 30px;width:320px;max-width:90vw;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;font-family:'Malgun Gothic','맑은 고딕',system-ui,sans-serif;">
-    <div style="font-size:34px;margin-bottom:6px;">📞🔒</div>
-    <h2 style="margin:0 0 4px;font-size:19px;color:#1f2937;">고객 콜 관리</h2>
-    <p style="margin:0 0 18px;font-size:13px;color:#6b7280;">비밀번호를 입력하세요</p>
-    <input id="lockPw" type="password" inputmode="numeric" autocomplete="off"
-           placeholder="비밀번호"
-           style="width:100%;padding:13px;border:1px solid #d1d5db;border-radius:10px;font-size:17px;text-align:center;letter-spacing:2px;box-sizing:border-box;"
-           onkeydown="if(event.key==='Enter')lockTry()">
-    <div id="lockMsg" style="height:16px;margin:8px 0 0;font-size:12px;color:#dc2626;"></div>
-    <button onclick="lockTry()"
-            style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">
-      들어가기
-    </button>
-  </div>
-</div>
-<script>
-  /* 간단 로그인(화면 잠금) — 우연한 접근 차단용 */
-  var LOCK_PW = "8877";
-  var LOCK_KEY = "callmgr_auth_ok";
-  function lockUnlock(){
-    var el=document.getElementById("lockScreen");
-    if(el) el.style.display="none";
-  }
-  function lockTry(){
-    var v=document.getElementById("lockPw").value;
-    if(v===LOCK_PW){
-      try{ sessionStorage.setItem(LOCK_KEY,"1"); }catch(e){}
-      lockUnlock();
-    }else{
-      document.getElementById("lockMsg").textContent="비밀번호가 틀렸습니다.";
-      var i=document.getElementById("lockPw"); i.value=""; i.focus();
-    }
-  }
-  // 같은 브라우저 세션에서는 한 번만 입력
-  try{ if(sessionStorage.getItem(LOCK_KEY)==="1") lockUnlock(); }catch(e){}
-  // 페이지 로드 시 입력창에 포커스
-  window.addEventListener("load",function(){
-    var el=document.getElementById("lockScreen");
-    if(el && el.style.display!=="none"){ var i=document.getElementById("lockPw"); if(i) i.focus(); }
-  });
-</script>
-
 <header>
   <h1>📞 고객 콜 관리</h1>
   <p>전화가 오면 날짜 칸의 ＋ 입력으로 바로 기록 · 일자별 자동 정리 · 이 컴퓨터 + ☁구글시트에 저장</p>
